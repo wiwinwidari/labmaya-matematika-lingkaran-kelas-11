@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab Maya Lingkaran: Tali Busur, Juring, dan Tembereng</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --bench:#EAF0F3;--ink:#14303A;--mute:#44606A;--line:#B7C6CC;
+  --chord:#0E7C86;--sector:#E8920F;--seg:#5B4BC4;
+  --pri:#0B5D68;--ok:#1E7A4D;--bad:#C0392B;
+  --sans:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+html,body{width:100%;height:100%;overflow:hidden;background:#C9D5DA;font-family:var(--sans);color:var(--ink);-webkit-user-select:none;user-select:none}
+button,select,input{font-family:inherit;color:inherit}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #fff;box-shadow:0 0 0 6px var(--pri)}
+#viewport{position:fixed;inset:0}
+#stage{position:absolute;left:50%;top:50%;width:1280px;height:720px;transform-origin:center center;overflow:hidden;
+  background-color:var(--bench);
+  background-image:linear-gradient(#DAE4E8 1px,transparent 1px),linear-gradient(90deg,#DAE4E8 1px,transparent 1px);
+  background-size:32px 32px}
+
+/* header */
+#hd{position:absolute;left:0;top:0;width:1280px;height:64px;background:#fff;border-top:5px solid var(--pri);border-bottom:2px solid var(--line);display:flex;align-items:center;gap:14px;padding:0 24px}
+#hd h1{font-size:24px;line-height:1.1}
+#hd small{display:block;font-size:15px;color:var(--mute);font-weight:400;margin-top:2px}
+#pg{margin-left:auto;display:flex;align-items:center;gap:12px;font-size:16px;font-weight:600}
+.bar{width:230px;height:14px;border-radius:7px;background:#D7E2E6;border:2px solid var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .35s}
+.btn{min-height:46px;padding:0 18px;border-radius:10px;border:2px solid var(--pri);background:#fff;color:var(--pri);font:700 17px var(--sans);cursor:pointer;transition:transform .08s,background .15s}
+.btn:active:not(:disabled){transform:translateY(2px)}
+.btn.pri{background:var(--pri);color:#fff}
+.btn.sm{min-height:44px;font-size:16px;padding:0 14px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+
+/* stepper */
+#stepper{position:absolute;left:24px;top:72px;width:1232px;height:48px;display:flex;gap:10px}
+.chip{flex:1;display:flex;align-items:center;gap:10px;padding:0 12px;border:2px solid var(--line);border-radius:10px;background:#fff;font:700 17px var(--sans);cursor:pointer;text-align:left}
+.chip .n{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid var(--mute);display:grid;place-items:center;font-size:15px}
+.chip.cur{border-color:var(--pri);box-shadow:0 0 0 2px var(--pri)}
+.chip.cur .n{background:var(--pri);border-color:var(--pri);color:#fff}
+.chip.done .n{background:var(--ok);border-color:var(--ok);color:#fff}
+
+/* meja eksperimen */
+#bench{position:absolute;left:24px;top:130px;width:700px;height:578px;background:#fff;border:2px solid var(--line);border-radius:12px;overflow:hidden}
+#legend{height:48px;display:flex;align-items:center;gap:10px;padding:0 12px;border-bottom:2px solid #E1EAED;font-size:15px;color:var(--mute)}
+#legend span.t{margin-right:4px}
+.lg{display:flex;align-items:center;gap:8px;min-height:38px;padding:0 12px;border-radius:19px;border:2px solid var(--line);background:#fff;font:700 15px var(--sans);cursor:pointer}
+.lg i{width:16px;height:16px;border-radius:4px;display:block}
+.lg[aria-pressed=true]{background:#F2F7F8;border-color:var(--ink)}
+#svg{display:block;width:100%;height:auto;touch-action:none}
+.ring{transform-box:fill-box;transform-origin:center;animation:ring 1.5s ease-out infinite}
+@keyframes ring{from{transform:scale(1);opacity:.9}to{transform:scale(2.2);opacity:0}}
+#reads{display:flex;gap:10px;padding:0 12px;height:98px;align-items:stretch}
+.rd{flex:1;border:2px solid var(--line);border-top-width:6px;border-radius:10px;padding:4px 10px;background:#fff}
+.rd small{display:block;font-size:14px;color:var(--mute)}
+.rd b{display:block;font-size:25px;font-variant-numeric:tabular-nums;line-height:1.15}
+.rd b em{font-style:normal;font-size:15px;font-weight:600;color:var(--mute)}
+.rd span{display:block;font-size:13px;color:var(--mute)}
+#msg{margin:8px 12px 0;padding:6px 12px;border-left:6px solid var(--line);background:#F2F7F8;border-radius:0 8px 8px 0;font-size:15px;line-height:1.3;height:46px;display:flex;align-items:center}
+
+/* panel langkah */
+#panel{position:absolute;left:740px;top:130px;width:516px;height:578px;background:#fff;border:2px solid var(--line);border-radius:12px;overflow:hidden}
+#pbody{position:absolute;left:0;right:0;top:0;bottom:64px;padding:14px 18px;overflow-y:auto}
+#pbody h2{font-size:23px;margin-bottom:4px}
+#pbody h3{font-size:17px;margin:12px 0 6px}
+.hint{font-size:16px;line-height:1.35;color:var(--mute);margin-bottom:10px}
+#pnav{position:absolute;left:0;right:0;bottom:0;height:64px;border-top:2px solid var(--line);display:flex;align-items:center;gap:10px;padding:0 14px;background:#F7FAFB}
+#nh{flex:1;font-size:14px;line-height:1.25;color:var(--mute);text-align:center}
+#nh.ok{color:var(--ok);font-weight:700}
+
+.mats{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.mat{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 8px;border:2px solid var(--line);border-radius:12px;background:#fff;cursor:pointer;font-size:16px}
+.mat b{font-size:18px}.mat span{color:var(--mute)}
+.mat.sel{border-color:var(--pri);box-shadow:0 0 0 3px var(--pri);background:#F2F9FA}
+.tool{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;padding:10px 12px;margin-bottom:8px;border:2px solid var(--line);border-radius:12px;background:#fff;cursor:pointer}
+.tool i{flex:none;width:22px;height:22px;border-radius:5px;margin-top:2px}
+.tool b{font-size:17px}.tool span{display:block;font-size:15px;line-height:1.3;color:var(--mute);margin-top:2px}
+.tool em{margin-left:auto;flex:none;font-style:normal;font-size:14px;font-weight:700;color:var(--mute);border:2px solid var(--line);border-radius:14px;padding:2px 10px}
+.tool.on{border-color:var(--ink)}
+.tool.on em{background:var(--ok);border-color:var(--ok);color:#fff}
+.ids{display:flex;gap:8px;margin-top:6px}
+.ids div{flex:1;text-align:center;padding:8px 4px;border:2px dashed var(--line);border-radius:10px;font-size:15px;font-weight:700;color:var(--mute)}
+.ids div.y{border:2px solid var(--ok);background:#E5F5EC;color:var(--ok)}
+
+.ctl{margin-bottom:10px}
+.ctl label{display:flex;justify-content:space-between;font-size:17px;font-weight:600;margin-bottom:2px}
+.ctl label b{font-variant-numeric:tabular-nums}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:14px;border-radius:7px;background:#D7E2E6;border:2px solid var(--line);margin:10px 0;outline-offset:6px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;border-radius:50%;background:var(--pri);border:4px solid #fff;box-shadow:0 0 0 2px var(--pri);cursor:pointer}
+input[type=range]::-moz-range-thumb{width:28px;height:28px;border-radius:50%;background:var(--pri);border:4px solid #fff;box-shadow:0 0 0 2px var(--pri);cursor:pointer}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chips .btn{min-height:44px;padding:0 14px}
+.rev{margin-top:8px;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:#F7FAFB}
+.rev h3{margin:0 0 6px}
+.rrow{display:flex;gap:8px;align-items:center}
+select,input[type=text]{height:46px;border:2px solid var(--line);border-radius:10px;background:#fff;font-size:16px;padding:0 10px}
+.rrow select{flex:1.4;min-width:0}.rrow input{width:96px}
+.rrow .u{font-size:16px;min-width:34px}
+#rm{margin-top:6px;font-size:15px;line-height:1.35;min-height:40px}
+
+.calc{border:2px solid var(--line);border-radius:12px;padding:8px 10px;margin:10px 0 0;background:#F7FAFB;min-height:178px}
+.calc .ph{font-size:16px;color:var(--mute);padding:6px}
+.cl{display:flex;gap:10px;font-size:15px;line-height:1.35;padding:4px 0;border-bottom:1px dashed #CBD8DD}
+.cl:last-child{border:0}
+.cl .tg{flex:none;width:8px;border-radius:4px;margin:2px 0}
+.cl strong{white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{border:1.5px solid var(--line);padding:4px 6px;text-align:center}
+th{background:#EAF0F3;font-size:14px}
+td.l{text-align:left}
+.empty{font-size:15px;color:var(--mute);padding:8px 0}
+.row2{display:flex;gap:10px;align-items:center}
+.cmpsel{display:flex;gap:10px;align-items:center;margin-bottom:8px}
+.cmpsel select{flex:1;min-width:0}
+.minis{display:flex;gap:10px;margin:8px 0}
+.minis div{flex:1;border:2px solid var(--line);border-radius:10px;text-align:center;font-size:14px;padding-bottom:4px}
+.minis svg{width:100%;height:auto;display:block}
+.obs{font-size:15px;line-height:1.4;background:#F2F7F8;border-left:6px solid var(--pri);padding:8px 10px;border-radius:0 8px 8px 0;margin-top:8px}
+.q{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.q label{flex:none;width:122px;font-size:16px;font-weight:700;line-height:1.2}
+.q select{flex:1;min-width:0;font-size:15px}
+.q .mk{flex:none;width:26px;font-size:22px;font-weight:700}
+.q.ok select{border-color:var(--ok)}.q.ok .mk{color:var(--ok)}
+.q.bad select{border-color:var(--bad)}.q.bad .mk{color:var(--bad)}
+.sent{font-size:16px;line-height:1.4;margin-bottom:8px}
+.sent select{height:44px;font-size:15px;max-width:100%}
+#cres{margin-top:8px;font-size:16px;line-height:1.35;min-height:44px}
+
+/* modal */
+#modal{position:absolute;inset:0;background:rgba(10,36,44,.78);display:none;align-items:center;justify-content:center;z-index:50}
+#modal.show{display:flex}
+.mbox{width:1060px;height:600px;background:#fff;border:3px solid var(--pri);border-radius:16px;padding:22px 28px;display:flex;flex-direction:column}
+.mbox h2{font-size:30px;margin-bottom:4px}
+.mbox .cols{display:flex;gap:26px;flex:1;min-height:0;margin-top:8px}
+.mbox .cols>div{flex:1;min-width:0}
+.mbox ul{list-style:none}
+.mbox li{font-size:17px;line-height:1.38;padding:7px 0 7px 16px;border-left:6px solid var(--line);margin-bottom:8px}
+.mbox h3{font-size:19px;margin-bottom:6px}
+.mbox .btns{display:flex;gap:12px;justify-content:flex-end;margin-top:10px}
+.mbox p.s{font-size:16px;line-height:1.4;margin-top:10px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="viewport"><div id="stage">
+  <header id="hd">
+    <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="#EAF0F3" stroke="#14303A" stroke-width="3"/><path d="M20 20L9 9A16 16 0 0 1 31 9Z" fill="#E8920F" stroke="#14303A" stroke-width="2.5" stroke-linejoin="round"/></svg>
+    <h1>Lab Maya Lingkaran<small>Tali busur, juring, dan tembereng</small></h1>
+    <div id="pg"><span id="pgt">Progres: 0 dari 6 langkah</span><div class="bar"><i id="pgb"></i></div><button class="btn sm" id="rst">Mulai ulang</button></div>
+  </header>
+  <nav id="stepper" aria-label="Langkah eksperimen"></nav>
+  <section id="bench" aria-label="Meja eksperimen">
+    <div id="legend"></div>
+    <svg id="svg" viewBox="0 0 700 380" role="img" aria-label="Lingkaran dengan tali busur, juring, dan tembereng">
+      <g id="dyn"></g>
+    </svg>
+    <div id="reads"></div>
+    <div id="msg"></div>
+  </section>
+  <section id="panel">
+    <div id="pbody"></div>
+    <div id="pnav"><button class="btn" id="prev">Sebelumnya</button><div id="nh"></div><button class="btn pri" id="next">Lanjut</button></div>
+  </section>
+  <div id="modal"><div class="mbox" id="mbox"></div></div>
+</div></div>
+<script>
+(function(){
+"use strict";
+var $=function(s){return document.querySelector(s);};
+var stageEl=$("#stage"),svg=$("#svg"),dyn=$("#dyn"),pbody=$("#pbody");
+
+/* ---------- skala 16:9 ---------- */
+function fit(){
+  var w=window.innerWidth||document.documentElement.clientWidth||1280;
+  var h=window.innerHeight||document.documentElement.clientHeight||720;
+  stageEl.style.transform="translate(-50%,-50%) scale("+Math.min(w/1280,h/720)+")";
+}
+window.addEventListener("resize",fit);window.addEventListener("load",fit);fit();
+if(window.ResizeObserver){new ResizeObserver(fit).observe(document.documentElement);}
+
+/* ---------- util ---------- */
+function fmt(n,d){if(d===undefined)d=2;return n.toFixed(d).replace(".",",");}
+function f1(n){return Math.abs(n-Math.round(n))<1e-9?String(Math.round(n)):fmt(n,1);}
+function pt(cx,cy,R,deg){var a=deg*Math.PI/180;return [cx+R*Math.cos(a),cy+R*Math.sin(a)];}
+function calc(r,th){
+  var t=th*Math.PI/180,sector=0.5*r*r*t,tri=0.5*r*r*Math.sin(t);
+  return {chord:2*r*Math.sin(t/2),arc:r*t,sector:sector,tri:tri,seg:sector-tri};
+}
+function geo(cx,cy,R,th){
+  var a1=-90-th/2,a2=-90+th/2,A=pt(cx,cy,R,a1),B=pt(cx,cy,R,a2),big=th>180?1:0;
+  var arc="A"+R+" "+R+" 0 "+big+" 1 "+B[0]+" "+B[1];
+  return {A:A,B:B,a1:a1,a2:a2,big:big,
+    sec:"M"+cx+" "+cy+"L"+A[0]+" "+A[1]+arc+"Z",
+    seg:"M"+A[0]+" "+A[1]+arc+"Z"};
+}
+var FONT="Segoe UI,Roboto,Helvetica Neue,Arial,sans-serif";
+function pill(x,y,t,bg,fg,fs){
+  var w=t.length*fs*0.55+20,h=fs+10;
+  return '<g pointer-events="none"><rect x="'+(x-w/2)+'" y="'+(y-h/2)+'" width="'+w+'" height="'+h+'" rx="'+(h/2)+'" fill="'+bg+'" stroke="#14303A" stroke-width="1.5"/>'+
+   '<text x="'+x+'" y="'+(y+fs*0.35)+'" text-anchor="middle" font-size="'+fs+'" font-weight="700" fill="'+fg+'" font-family="'+FONT+'">'+t+'</text></g>';
+}
+function letter(x,y,t){return '<text pointer-events="none" x="'+x+'" y="'+(y+7)+'" text-anchor="middle" font-size="22" font-weight="700" fill="#14303A" font-family="'+FONT+'">'+t+'</text>';}
+
+/* ---------- data ---------- */
+var MATS=[
+ {n:"Kue tart",r:10,c:"#F7D4DF",deco:'<circle cx="32" cy="14" r="5" fill="#C0392B"/><circle cx="32" cy="32" r="14" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="3 5"/>'},
+ {n:"Pizza",r:14,c:"#F1D8AE",deco:'<circle cx="24" cy="24" r="5" fill="#B8432F"/><circle cx="40" cy="28" r="5" fill="#B8432F"/><circle cx="30" cy="40" r="5" fill="#B8432F"/>'},
+ {n:"Jam dinding",r:21,c:"#E7EEF2",deco:'<path d="M32 10v7M32 47v7M10 32h7M47 32h7" stroke="#14303A" stroke-width="3"/><path d="M32 32V20M32 32l9 5" stroke="#14303A" stroke-width="3"/>'},
+ {n:"Karpet bundar",r:35,c:"#CDE8D8",deco:'<circle cx="32" cy="32" r="18" fill="none" stroke="#17805A" stroke-width="3"/><circle cx="32" cy="32" r="8" fill="none" stroke="#17805A" stroke-width="3"/>'}
+];
+var TOOLS=[
+ {k:"chord",n:"Penggaris tali busur",c:"#0E7C86",d:"Tali busur: ruas garis yang menghubungkan dua titik pada lingkaran (A dan B)."},
+ {k:"sector",n:"Pemotong juring",c:"#E8920F",d:"Juring: daerah yang dibatasi dua jari-jari (OA dan OB) dan busur AB."},
+ {k:"segment",n:"Penanda tembereng",c:"#5B4BC4",d:"Tembereng: daerah yang dibatasi tali busur AB dan busur AB."}
+];
+var KN={chord:"Tali busur",sector:"Juring",segment:"Tembereng"};
+var STEPN=["Bahan","Alat","Variabel","Simulasi","Bandingkan","Simpulan"];
+var TERMS=[
+ {k:"chord",n:"Tali busur",v:"ruas garis penghubung dua titik pada lingkaran"},
+ {k:"sector",n:"Juring",v:"daerah antara dua jari-jari dan busur"},
+ {k:"segment",n:"Tembereng",v:"daerah antara tali busur dan busur"}
+];
+var QS=[
+ {t:"Jika θ = 180°, panjang tali busur sama dengan …",o:["jari-jari lingkaran","diameter lingkaran","keliling lingkaran"],a:1},
+ {t:"Untuk θ < 180°, luas tembereng = luas juring … luas segitiga AOB.",o:["ditambah","dikurangi","dikali"],a:1},
+ {t:"Jika r tetap dan θ diperbesar, luas juring …",o:["membesar sebanding dengan θ","tetap","mengecil"],a:0}
+];
+
+function newState(){
+  return {step:0,mat:null,r:14,th:60,tools:{},ids:{},flags:{vars:false,cmp:false,done:false},
+    records:[],ran:null,anim:false,animTh:null,flash:null,ft:null,raf:null,dragged:false,
+    cA:0,cB:1,cmpText:"",ans:{},rstArm:false,rstT:null};
+}
+var S=newState();
+function nTools(){return Object.keys(S.tools).filter(function(k){return S.tools[k];}).length;}
+function nIds(){return Object.keys(S.ids).length;}
+function isDone(i){
+  switch(i){
+    case 0:return S.mat!==null;
+    case 1:return nTools()>0&&nIds()===3;
+    case 2:return S.flags.vars;
+    case 3:return S.records.length>0;
+    case 4:return S.flags.cmp;
+    case 5:return S.flags.done;
+  }return false;
+}
+function hintFor(i){
+  var d=isDone(i);
+  switch(i){
+    case 0:return d?"Bahan sudah dipilih.":"Pilih salah satu bahan.";
+    case 1:return d?"Alat aktif dan ketiga bagian sudah dikenali.":"Aktifkan alat, lalu ketuk 3 bagian di meja ("+nIds()+" dari 3).";
+    case 2:return d?"Variabel sudah diubah.":"Ubah r atau θ, atau pakai arah sebaliknya.";
+    case 3:return d?"Data tercatat: "+S.records.length+". Catat 2 data berbeda untuk dibandingkan.":"Jalankan simulasi, lalu catat data.";
+    case 4:return d?"Perbandingan sudah dilakukan.":"Pilih dua data berbeda, lalu bandingkan.";
+    case 5:return d?"Simpulan benar. Eksperimen selesai.":"Lengkapi dan periksa simpulan.";
+  }return "";
+}
+
+/* ---------- meja eksperimen ---------- */
+function dispTh(){return S.animTh!==null?S.animTh:S.th;}
+function on(k){return !!S.tools[k]||S.flash===k;}
+function renderBench(){
+  var r=S.r,th=Math.max(0.5,dispTh()),cx=350,cy=190,R=60+(r-5)*(100/35);
+  var g=geo(cx,cy,R,th),c=calc(r,th),A=g.A,B=g.B;
+  var matc=S.mat!==null?MATS[S.mat].c:"#E3ECEF";
+  var s='<circle cx="'+cx+'" cy="'+cy+'" r="'+R+'" fill="'+matc+'" stroke="#14303A" stroke-width="3" data-k="rest"/>';
+  var sec='<path d="'+g.sec+'" fill="#E8920F" fill-opacity="'+(on("sector")?0.62:0)+'" stroke="'+(on("sector")?"#A86200":"none")+'" stroke-width="3" stroke-linejoin="round" data-k="sector"/>';
+  var seg='<path d="'+g.seg+'" fill="#5B4BC4" fill-opacity="'+(on("segment")?(th>180?0.5:0.78):0)+'" stroke="'+(on("segment")?"#3C2F9A":"none")+'" stroke-width="3" stroke-linejoin="round" data-k="segment"/>';
+  s+=th<=180?sec+seg:seg+sec;
+  s+='<line pointer-events="none" x1="'+cx+'" y1="'+cy+'" x2="'+A[0]+'" y2="'+A[1]+'" stroke="#14303A" stroke-width="2" stroke-dasharray="7 5"/>'+
+     '<line pointer-events="none" x1="'+cx+'" y1="'+cy+'" x2="'+B[0]+'" y2="'+B[1]+'" stroke="#14303A" stroke-width="2" stroke-dasharray="7 5"/>';
+  var q1=pt(cx,cy,28,g.a1),q2=pt(cx,cy,28,g.a2);
+  s+='<path pointer-events="none" d="M'+q1[0]+' '+q1[1]+'A28 28 0 '+g.big+' 1 '+q2[0]+' '+q2[1]+'" fill="none" stroke="#14303A" stroke-width="2.5"/>';
+  s+='<line x1="'+A[0]+'" y1="'+A[1]+'" x2="'+B[0]+'" y2="'+B[1]+'" stroke="#0E7C86" stroke-opacity="'+(on("chord")?1:0)+'" stroke-width="8" stroke-linecap="round" pointer-events="none"/>';
+  s+='<line x1="'+A[0]+'" y1="'+A[1]+'" x2="'+B[0]+'" y2="'+B[1]+'" stroke="#000" stroke-opacity="0" stroke-width="26" stroke-linecap="round" data-k="chord"/>';
+  s+='<circle pointer-events="none" cx="'+cx+'" cy="'+cy+'" r="5" fill="#14303A"/>';
+  var LA=pt(cx,cy,R+34,g.a1),LB=pt(cx,cy,R+34,g.a2);
+  s+=letter(LA[0],LA[1],"A")+letter(LB[0],LB[1],"B")+letter(cx+16,cy+22,"O");
+  /* label */
+  var rm=pt(cx,cy,R*0.6,g.a2),rl="r = "+r+" cm",rw=rl.length*14*0.55+20;
+  s+=pill(rm[0]+rw/2+6,rm[1],rl,"#FFFFFF","#14303A",14);
+  s+=pill(cx,cy+50,"θ = "+f1(th)+"°","#FFFFFF","#14303A",16);
+  if(on("chord")){s+=pill(cx,cy-R*Math.cos(th*Math.PI/360)+(th<150?-0:0)+(th<=180?-26:30),"AB = "+fmt(c.chord)+" cm","#0E7C86","#FFFFFF",15);}
+  if(on("sector")){var sp=pt(cx,cy,R*0.34,-90);s+=pill(sp[0],sp[1]-(th<180?0:0),"juring","#E8920F","#14303A",15);}
+  if(on("segment")){
+    var sy=th<=180?cy-R*(1+Math.cos(th*Math.PI/360))/2:cy+R*0.6;
+    s+=pill(cx,sy,"tembereng","#5B4BC4","#FFFFFF",15);
+  }
+  /* pegangan */
+  s+='<g id="hnd" style="cursor:grab" transform="translate('+B[0]+' '+B[1]+')"><circle r="28" fill="#fff" fill-opacity="0.01"/>'+
+     (S.dragged?"":'<circle class="ring" r="14" fill="none" stroke="#0B5D68" stroke-width="3"/>')+
+     '<circle r="14" fill="#fff" stroke="#0B5D68" stroke-width="5"/><circle r="4" fill="#0B5D68"/></g>';
+  if(!S.dragged){s+='<text pointer-events="none" x="'+(B[0]+26)+'" y="'+(B[1]-20)+'" font-size="15" font-weight="700" fill="#0B5D68" font-family="'+FONT+'">seret titik B</text>';}
+  dyn.innerHTML=s;
+}
+
+var READS=[
+ {id:"c",l:"Tali busur",u:"cm",col:"#0E7C86",f:"2r sin(θ/2)"},
+ {id:"a",l:"Panjang busur",u:"cm",col:"#44606A",f:"θ/360° × 2πr"},
+ {id:"s",l:"Luas juring",u:"cm²",col:"#E8920F",f:"θ/360° × πr²"},
+ {id:"t",l:"Luas tembereng",u:"cm²",col:"#5B4BC4",f:"juring − segitiga AOB"}
+];
+function buildReads(){
+  $("#reads").innerHTML=READS.map(function(x){
+    return '<div class="rd" style="border-top-color:'+x.col+'"><small>'+x.l+'</small><b id="rv_'+x.id+'">0 <em>'+x.u+'</em></b><span>'+x.f+'</span></div>';
+  }).join("");
+}
+function updateReads(){
+  var th=Math.max(0.5,dispTh()),c=calc(S.r,th),v={c:c.chord,a:c.arc,s:c.sector,t:c.seg};
+  READS.forEach(function(x){$("#rv_"+x.id).innerHTML=fmt(v[x.id])+' <em>'+x.u+'</em>';});
+}
+function buildLegend(){
+  $("#legend").innerHTML='<span class="t">Alat aktif:</span>'+TOOLS.map(function(t){
+    return '<button class="lg" data-k="'+t.k+'" aria-pressed="'+(!!S.tools[t.k])+'"><i style="background:'+t.c+'"></i>'+KN[t.k]+'</button>';
+  }).join("");
+}
+function setMsg(html,k){
+  var m=$("#msg");m.innerHTML=html;
+  m.style.borderLeftColor=k==="chord"?"#0E7C86":k==="sector"?"#E8920F":k==="segment"?"#5B4BC4":"#B7C6CC";
+}
+var DEFMSG="Ketuk tali busur, juring, atau tembereng di meja untuk mengenali bagiannya. Seret titik B untuk mengubah sudut.";
+
+function identify(k){
+  var c=calc(S.r,S.th),t;
+  if(k==="chord"){t="<b>Tali busur AB</b>: ruas garis yang menghubungkan dua titik pada lingkaran. Panjangnya "+fmt(c.chord)+" cm.";}
+  else if(k==="sector"){t="<b>Juring AOB</b>: daerah yang dibatasi jari-jari OA, jari-jari OB, dan busur AB. Luasnya "+fmt(c.sector)+" cm².";}
+  else if(k==="segment"){t="<b>Tembereng</b>: daerah yang dibatasi tali busur AB dan busur AB. Luasnya "+fmt(c.seg)+" cm².";}
+  else{t="Daerah ini berada di luar juring AOB. Ketuk garis AB, daerah juring, atau daerah tembereng.";}
+  if(k!=="rest"){
+    S.ids[k]=true;S.flash=k;clearTimeout(S.ft);
+    S.ft=setTimeout(function(){S.flash=null;renderBench();},1100);
+  }
+  setMsg(t,k);updateAll();
+}
+
+/* ---------- perubahan variabel ---------- */
+function cancelAnim(){if(S.raf){cancelAnimationFrame(S.raf);S.raf=null;}S.anim=false;S.animTh=null;}
+function setTh(v,user){
+  cancelAnim();
+  v=Math.max(10,Math.min(350,v));S.th=Math.round(v*10)/10;
+  if(user)S.flags.vars=true;
+  updateAll();
+}
+function setR(v,user){
+  cancelAnim();
+  S.r=Math.max(5,Math.min(40,Math.round(v)));
+  if(user)S.flags.vars=true;
+  updateAll();
+}
+var dragging=false;
+function svgPt(e){var b=svg.getBoundingClientRect(),k=700/b.width;return [(e.clientX-b.left)*k,(e.clientY-b.top)*k];}
+function dragTo(e){
+  var p=svgPt(e),dx=Math.abs(p[0]-350),dy=p[1]-190;
+  var phi=Math.atan2(dx,-dy)*180/Math.PI;
+  setTh(Math.round(phi*2),true);
+}
+svg.addEventListener("pointerdown",function(e){
+  var t=e.target;
+  if(t.closest&&t.closest("#hnd")){
+    dragging=true;S.dragged=true;
+    try{svg.setPointerCapture(e.pointerId);}catch(x){}
+    e.preventDefault();dragTo(e);return;
+  }
+  var k=t.getAttribute&&t.getAttribute("data-k");
+  if(k)identify(k);
+});
+svg.addEventListener("pointermove",function(e){if(dragging)dragTo(e);});
+["pointerup","pointercancel","lostpointercapture"].forEach(function(n){svg.addEventListener(n,function(){dragging=false;});});
+
+/* ---------- alat ---------- */
+function toggleTool(k){S.tools[k]=!S.tools[k];if(!S.tools[k])delete S.tools[k];buildLegend();updateAll();}
+$("#legend").addEventListener("click",function(e){var b=e.target.closest("[data-k]");if(b)toggleTool(b.getAttribute("data-k"));});
+
+/* ---------- indikator ---------- */
+function renderStepper(){
+  $("#stepper").innerHTML=STEPN.map(function(n,i){
+    return '<button class="chip'+(i===S.step?" cur":"")+(isDone(i)?" done":"")+'" data-i="'+i+'"><span class="n">'+(isDone(i)?"✓":(i+1))+'</span>'+n+'</button>';
+  }).join("");
+}
+function renderProgress(){
+  var n=0;for(var i=0;i<6;i++)if(isDone(i))n++;
+  $("#pgt").textContent="Progres: "+n+" dari 6 langkah";$("#pgb").style.width=(n/6*100)+"%";
+}
+$("#stepper").addEventListener("click",function(e){var b=e.target.closest("[data-i]");if(b)go(+b.getAttribute("data-i"));});
+function updateNav(){
+  $("#prev").disabled=S.step===0;$("#next").disabled=S.step===5;
+  var h=$("#nh");h.textContent=(isDone(S.step)?"✓ ":"")+hintFor(S.step);h.className=isDone(S.step)?"ok":"";
+}
+$("#prev").onclick=function(){go(S.step-1);};
+$("#next").onclick=function(){go(S.step+1);};
+function go(i){if(i<0||i>5)return;S.step=i;buildPanel();renderStepper();updateNav();}
+
+function updateAll(){
+  renderBench();updateReads();renderStepper();renderProgress();updateNav();syncPanel();
+}
+
+/* ---------- panel ---------- */
+function buildPanel(){
+  [bStep0,bStep1,bStep2,bStep3,bStep4,bStep5][S.step]();
+}
+function syncPanel(){
+  if(S.step===1)bStep1();
+  else if(S.step===2)syncVars();
+  else if(S.step===3)syncSim();
+}
+
+/* langkah 1: bahan */
+function bStep0(){
+  pbody.innerHTML='<h2>Pilih bahan</h2><p class="hint">Pilih benda berbentuk lingkaran yang akan diukur. Bahan menentukan jari-jari awal; kamu bisa mengubahnya di langkah 3.</p><div class="mats">'+
+   MATS.map(function(m,i){
+     return '<button class="mat'+(S.mat===i?" sel":"")+'" data-i="'+i+'"><svg viewBox="0 0 64 64" width="72" height="72" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="'+m.c+'" stroke="#14303A" stroke-width="3"/>'+m.deco+'</svg><b>'+m.n+'</b><span>r = '+m.r+' cm</span></button>';
+   }).join("")+'</div>';
+  pbody.querySelectorAll(".mat").forEach(function(b){
+    b.onclick=function(){
+      var i=+b.getAttribute("data-i");S.mat=i;cancelAnim();S.r=MATS[i].r;
+      setMsg("Bahan: <b>"+MATS[i].n+"</b>, jari-jari "+MATS[i].r+" cm. Lanjut ke langkah 2 untuk memilih alat.","");
+      updateAll();buildPanel();
+    };
+  });
+}
+
+/* langkah 2: alat */
+function bStep1(){
+  var scr=pbody.scrollTop;
+  pbody.innerHTML='<h2>Pilih alat</h2><p class="hint">Aktifkan alat untuk menampilkan bagian lingkaran di meja. Lalu ketuk tiap bagian di meja untuk mengenalinya.</p>'+
+   TOOLS.map(function(t){
+     var a=!!S.tools[t.k];
+     return '<button class="tool'+(a?" on":"")+'" data-k="'+t.k+'" aria-pressed="'+a+'"><i style="background:'+t.c+'"></i><div><b>'+t.n+'</b><span>'+t.d+'</span></div><em>'+(a?"Aktif":"Mati")+'</em></button>';
+   }).join("")+
+   '<h3>Bagian yang sudah dikenali</h3><div class="ids">'+TERMS.map(function(t){return '<div class="'+(S.ids[t.k]?"y":"")+'">'+(S.ids[t.k]?"✓ ":"")+t.n+'</div>';}).join("")+'</div>';
+  pbody.scrollTop=scr;
+  pbody.querySelectorAll(".tool").forEach(function(b){b.onclick=function(){toggleTool(b.getAttribute("data-k"));};});
+}
+
+/* langkah 3: variabel */
+function bStep2(){
+  pbody.innerHTML='<h2>Atur variabel</h2><p class="hint">Ubah r dan θ. Meja dan hasil ukur langsung ikut berubah. Titik B di meja juga bisa diseret, dan penggeser ikut bergerak.</p>'+
+   '<div class="ctl"><label for="rs">Jari-jari r <b id="rv">14 cm</b></label><input type="range" id="rs" min="5" max="40" step="1"></div>'+
+   '<div class="ctl"><label for="ts">Sudut pusat θ <b id="tv">60°</b></label><input type="range" id="ts" min="10" max="350" step="0.5"></div>'+
+   '<div class="chips" id="pre">'+[30,60,90,120,180,270].map(function(v){return '<button class="btn sm" data-v="'+v+'">'+v+'°</button>';}).join("")+'</div>'+
+   '<div class="rev"><h3>Arah sebaliknya: cari sudut dari hasil yang diinginkan</h3><div class="rrow"><select id="rk" aria-label="Besaran target"><option value="chord">Tali busur</option><option value="sector">Luas juring</option><option value="segment">Luas tembereng</option></select><input type="text" id="rn" inputmode="decimal" placeholder="nilai" aria-label="Nilai target"><span class="u" id="ru">cm</span><button class="btn pri sm" id="rb">Cari θ</button></div><p id="rm"></p></div>';
+  var rs=$("#rs"),ts=$("#ts");
+  rs.oninput=function(){setR(+rs.value,true);};
+  ts.oninput=function(){setTh(+ts.value,true);};
+  $("#pre").onclick=function(e){var b=e.target.closest("[data-v]");if(b)setTh(+b.getAttribute("data-v"),true);};
+  $("#rk").onchange=function(){$("#ru").textContent=$("#rk").value==="chord"?"cm":"cm²";};
+  $("#rb").onclick=function(){
+    var val=parseFloat(($("#rn").value||"").replace(",","."));
+    var res=solve($("#rk").value,val,S.r),m=$("#rm");
+    if(res.err){m.style.color="#C0392B";m.textContent=res.err;return;}
+    m.style.color="#1E7A4D";
+    var kn=$("#rk").value;
+    m.textContent="Untuk r = "+S.r+" cm, hasil "+fmt(val)+(kn==="chord"?" cm":" cm²")+" diperoleh pada θ = "+fmt(res.th,1)+"°."+(kn==="chord"?" (Dipakai sudut ≤ 180°.)":"");
+    setTh(res.th,true);
+  };
+  syncVars();
+}
+function syncVars(){
+  var rs=$("#rs"),ts=$("#ts");if(!rs)return;
+  if(document.activeElement!==rs)rs.value=S.r;
+  if(document.activeElement!==ts)ts.value=S.th;
+  $("#rv").textContent=S.r+" cm";$("#tv").textContent=f1(S.th)+"°";
+}
+function solve(kind,val,r){
+  if(!(val>0))return {err:"Masukkan angka lebih dari 0."};
+  var th;
+  if(kind==="chord"){
+    if(val>2*r)return {err:"Tali busur terpanjang adalah diameter, yaitu "+fmt(2*r)+" cm."};
+    th=2*Math.asin(val/(2*r))*180/Math.PI;
+  }else if(kind==="sector"){th=360*val/(Math.PI*r*r);}
+  else{
+    var lo=0,hi=2*Math.PI,i,mid;
+    for(i=0;i<60;i++){mid=(lo+hi)/2;if(0.5*r*r*(mid-Math.sin(mid))<val)lo=mid;else hi=mid;}
+    th=(lo+hi)/2*180/Math.PI;
+  }
+  if(th<10||th>350)return {err:"Sudut yang diperlukan ("+fmt(th,1)+"°) di luar rentang 10° sampai 350°. Ubah r atau nilai target."};
+  return {th:Math.round(th*10)/10};
+}
+
+/* langkah 4: simulasi */
+function calcHTML(r,th){
+  var c=calc(r,th),neg=c.tri<0;
+  return '<div class="cl"><span class="tg" style="background:#0E7C86"></span><div><b>Tali busur</b> = 2 × r × sin(θ/2) = 2 × '+r+' × sin('+f1(th/2)+'°) = <strong>'+fmt(c.chord)+' cm</strong></div></div>'+
+   '<div class="cl"><span class="tg" style="background:#E8920F"></span><div><b>Luas juring</b> = θ/360° × π × r² = '+f1(th)+'/360 × π × '+r+'² = <strong>'+fmt(c.sector)+' cm²</strong></div></div>'+
+   '<div class="cl"><span class="tg" style="background:#44606A"></span><div><b>Luas segitiga AOB</b> = ½ × r² × sin θ = ½ × '+r+'² × sin('+f1(th)+'°) = '+fmt(c.tri)+' cm²'+(neg?' (negatif karena θ > 180°)':'')+'</div></div>'+
+   '<div class="cl"><span class="tg" style="background:#5B4BC4"></span><div><b>Luas tembereng</b> = juring − segitiga AOB = '+fmt(c.sector)+' − ('+fmt(c.tri)+') = <strong>'+fmt(c.seg)+' cm²</strong></div></div>';
+}
+function bStep3(){
+  pbody.innerHTML='<h2>Jalankan simulasi</h2><p class="hint">Tekan tombol dan amati pengukuran di meja. Setelah itu catat datanya. Ubah variabel (seret titik B), lalu ulangi untuk data kedua.</p>'+
+   '<div class="row2"><button class="btn pri" id="run" style="flex:1">Jalankan simulasi</button><button class="btn" id="rec" disabled>Catat data</button></div>'+
+   '<div class="calc" id="calc"></div><h3>Data pengamatan</h3><div id="tbl"></div>';
+  $("#run").onclick=runSim;
+  $("#rec").onclick=function(){
+    if(S.records.length>=4){setMsg("Tabel penuh (4 data). Hapus data untuk mengulang.","");return;}
+    var dup=S.records.some(function(x){return x.r===S.r&&x.th===S.th;});
+    if(dup){setMsg("Data dengan r dan θ yang sama sudah tercatat. Ubah salah satu variabel dulu.","");return;}
+    S.records.push({r:S.r,th:S.th});
+    setMsg("Data ke-"+S.records.length+" tercatat.","");
+    updateAll();
+  };
+  syncSim();
+}
+function runSim(){
+  cancelAnim();
+  var target=S.th,t0=null;S.anim=true;S.animTh=0.5;
+  function step(ts){
+    if(t0===null)t0=ts;
+    var p=Math.min(1,(ts-t0)/1400),e=1-Math.pow(1-p,3);
+    if(p<1){S.animTh=Math.max(0.5,target*e);S.raf=requestAnimationFrame(step);}
+    else{S.raf=null;S.anim=false;S.animTh=null;S.ran={r:S.r,th:target};}
+    renderBench();updateReads();syncSim();
+    if(p>=1){renderStepper();renderProgress();updateNav();}
+  }
+  S.raf=requestAnimationFrame(step);
+  syncSim();
+}
+function syncSim(){
+  var box=$("#calc"),run=$("#run"),rec=$("#rec");if(!box)return;
+  if(S.anim){run.disabled=true;rec.disabled=true;box.innerHTML='<p class="ph">Mengukur…</p>';return;}
+  run.disabled=false;
+  if(S.ran&&S.ran.r===S.r&&S.ran.th===S.th){box.innerHTML=calcHTML(S.r,S.th);rec.disabled=S.records.length>=4;}
+  else{box.innerHTML='<p class="ph">'+(S.ran?"Variabel berubah. Jalankan simulasi lagi untuk menghitung ulang.":"Hasil perhitungan akan muncul di sini setelah simulasi dijalankan.")+'</p>';rec.disabled=true;}
+  renderTable($("#tbl"),true);
+}
+function renderTable(el,withClear){
+  if(!el)return;
+  if(!S.records.length){el.innerHTML='<p class="empty">Belum ada data. Jalankan simulasi, lalu tekan Catat data.</p>';return;}
+  var h='<table><tr><th>No</th><th>r (cm)</th><th>θ (°)</th><th>Tali busur (cm)</th><th>Juring (cm²)</th><th>Tembereng (cm²)</th></tr>';
+  S.records.forEach(function(x,i){var c=calc(x.r,x.th);h+='<tr><td>'+(i+1)+'</td><td>'+x.r+'</td><td>'+f1(x.th)+'</td><td>'+fmt(c.chord)+'</td><td>'+fmt(c.sector)+'</td><td>'+fmt(c.seg)+'</td></tr>';});
+  h+='</table>';
+  if(withClear)h+='<button class="btn sm" id="clr" style="margin-top:8px">Hapus semua data</button>';
+  el.innerHTML=h;
+  if(withClear){$("#clr").onclick=function(){S.records=[];S.flags.cmp=false;S.cmpText="";updateAll();};}
+}
+
+/* langkah 5: bandingkan */
+function mini(r,th,scale){
+  var cx=120,cy=82,R=Math.max(14,r*scale),g=geo(cx,cy,R,th);
+  var matc=S.mat!==null?MATS[S.mat].c:"#E3ECEF";
+  var s='<circle cx="'+cx+'" cy="'+cy+'" r="'+R+'" fill="'+matc+'" stroke="#14303A" stroke-width="2.5"/>';
+  var sec='<path d="'+g.sec+'" fill="#E8920F" fill-opacity=".6" stroke="#A86200" stroke-width="2"/>',seg='<path d="'+g.seg+'" fill="#5B4BC4" fill-opacity="'+(th>180?.5:.78)+'" stroke="#3C2F9A" stroke-width="2"/>';
+  s+=th<=180?sec+seg:seg+sec;
+  s+='<line x1="'+g.A[0]+'" y1="'+g.A[1]+'" x2="'+g.B[0]+'" y2="'+g.B[1]+'" stroke="#0E7C86" stroke-width="5" stroke-linecap="round"/>';
+  s+='<circle cx="'+cx+'" cy="'+cy+'" r="3.5" fill="#14303A"/>';
+  return '<svg viewBox="0 0 240 170" aria-hidden="true">'+s+'</svg>';
+}
+function bStep4(){
+  if(S.records.length<2){
+    pbody.innerHTML='<h2>Bandingkan skenario</h2><p class="hint">Perbandingan butuh minimal 2 data pengamatan. Saat ini tercatat '+S.records.length+' data. Ubah variabel, jalankan simulasi, lalu catat data kedua.</p><button class="btn pri" id="to3">Kembali ke simulasi</button>';
+    $("#to3").onclick=function(){go(3);};return;
+  }
+  var opts=S.records.map(function(x,i){return '<option value="'+i+'">Data '+(i+1)+': r = '+x.r+', θ = '+f1(x.th)+'°</option>';}).join("");
+  pbody.innerHTML='<h2>Bandingkan skenario</h2><p class="hint">Pilih dua data, lalu bandingkan bentuk dan hasil ukurnya.</p>'+
+   '<div class="cmpsel"><b>A</b><select id="sa" aria-label="Data A">'+opts+'</select><b>B</b><select id="sb" aria-label="Data B">'+opts+'</select></div>'+
+   '<button class="btn pri" id="cb" style="width:100%">Bandingkan</button><div id="cout"></div>';
+  if(S.cA>=S.records.length)S.cA=0;if(S.cB>=S.records.length)S.cB=1;
+  $("#sa").value=S.cA;$("#sb").value=S.cB;
+  $("#cb").onclick=doCompare;
+  if(S.flags.cmp)doCompare(true);
+}
+function doCompare(quiet){
+  var a=+$("#sa").value,b=+$("#sb").value;S.cA=a;S.cB=b;
+  var out=$("#cout");
+  if(a===b){out.innerHTML='<p class="obs" style="border-color:#C0392B">Pilih dua data yang berbeda.</p>';return;}
+  var A=S.records[a],B=S.records[b],ca=calc(A.r,A.th),cb=calc(B.r,B.th);
+  var sc=70/Math.max(A.r,B.r);
+  function rt(x,y){return fmt(y/x);}
+  var rows=[["Tali busur (cm)",ca.chord,cb.chord],["Luas juring (cm²)",ca.sector,cb.sector],["Luas tembereng (cm²)",ca.seg,cb.seg]];
+  var t;
+  if(A.r===B.r){t="Jari-jari sama, sudut B "+rt(A.th,B.th)+" kali sudut A. Luas juring menjadi "+rt(ca.sector,cb.sector)+" kali (sebanding dengan θ), sedangkan tali busur menjadi "+rt(ca.chord,cb.chord)+" kali dan luas tembereng "+rt(ca.seg,cb.seg)+" kali (tidak sebanding dengan θ).";}
+  else if(A.th===B.th){t="Sudut sama, jari-jari B "+rt(A.r,B.r)+" kali jari-jari A. Tali busur menjadi "+rt(ca.chord,cb.chord)+" kali (sebanding dengan r), sedangkan luas juring dan luas tembereng menjadi "+rt(ca.sector,cb.sector)+" kali (sebanding dengan r²).";}
+  else{t="Jari-jari dan sudut keduanya berbeda, jadi pengaruhnya bercampur. Untuk melihat pengaruh satu variabel, buat dua data dengan satu variabel saja yang berbeda.";}
+  S.cmpText=t;
+  out.innerHTML='<div class="minis"><div>'+mini(A.r,A.th,sc)+'A: r = '+A.r+', θ = '+f1(A.th)+'°</div><div>'+mini(B.r,B.th,sc)+'B: r = '+B.r+', θ = '+f1(B.th)+'°</div></div>'+
+   '<table><tr><th>Besaran</th><th>A</th><th>B</th><th>B ÷ A</th></tr>'+rows.map(function(x){return '<tr><td class="l">'+x[0]+'</td><td>'+fmt(x[1])+'</td><td>'+fmt(x[2])+'</td><td>'+rt(x[1],x[2])+'</td></tr>';}).join("")+'</table>'+
+   '<p class="obs">'+t+'</p>';
+  if(!S.flags.cmp){S.flags.cmp=true;renderStepper();renderProgress();updateNav();}
+}
+
+/* langkah 6: simpulan */
+function bStep5(){
+  var h='<h2>Tarik simpulan</h2><p class="hint">Gunakan hasil pengamatanmu. Pasangkan istilah dengan pengertiannya, lalu lengkapi pernyataan.</p>';
+  TERMS.forEach(function(t){
+    h+='<div class="q" data-q="t_'+t.k+'"><label for="t_'+t.k+'">'+t.n+'</label><select id="t_'+t.k+'"><option value="">Pilih pengertian…</option>'+
+      TERMS.map(function(x){return '<option value="'+x.k+'">'+x.v+'</option>';}).join("")+'</select><span class="mk"></span></div>';
+  });
+  QS.forEach(function(q,i){
+    h+='<div class="sent" data-q="q_'+i+'">'+q.t+'<div class="q" style="margin:4px 0 0"><select id="q_'+i+'" aria-label="Pernyataan '+(i+1)+'"><option value="">Pilih…</option>'+q.o.map(function(o,j){return '<option value="'+j+'">'+o+'</option>';}).join("")+'</select><span class="mk"></span></div></div>';
+  });
+  h+='<button class="btn pri" id="chk" style="width:100%">Periksa simpulan</button><div id="cres"></div>';
+  pbody.innerHTML=h;
+  Object.keys(S.ans).forEach(function(k){var e=$("#"+k);if(e)e.value=S.ans[k];});
+  pbody.querySelectorAll("select").forEach(function(s){s.onchange=function(){S.ans[s.id]=s.value;};});
+  $("#chk").onclick=checkConc;
+  if(S.flags.done){$("#cres").innerHTML='<b style="color:#1E7A4D">Semua simpulan benar.</b> <button class="btn sm" id="shw">Lihat kesimpulan eksperimen</button>';$("#shw").onclick=showModal;}
+}
+function checkConc(){
+  var all=true,n=0;
+  function mark(id,ok){
+    var e=$("#"+id),row=e.closest(".q");row.className="q "+(ok?"ok":"bad");row.querySelector(".mk").textContent=ok?"✓":"✗";
+  }
+  TERMS.forEach(function(t){var v=$("#t_"+t.k).value;var ok=v===t.k;if(!ok)all=false;else n++;if(v==="")all=false;mark("t_"+t.k,ok);});
+  QS.forEach(function(q,i){var v=$("#q_"+i).value;var ok=v!==""&&+v===q.a;if(!ok)all=false;else n++;mark("q_"+i,ok);});
+  var res=$("#cres");
+  if(all){
+    S.flags.done=true;updateAll();
+    res.innerHTML='<b style="color:#1E7A4D">Semua simpulan benar.</b>';
+    showModal();
+  }else{
+    res.innerHTML='<b style="color:#C0392B">'+n+' dari 6 benar.</b> Perhatikan kembali hasil di meja dan tabel pengamatan, lalu perbaiki yang bertanda ✗.';
+  }
+}
+function showModal(){
+  var m=$("#modal"),r1=S.records.length?S.records[0]:{r:S.r,th:S.th},c1=calc(r1.r,r1.th);
+  var h='<h2>Kesimpulan eksperimen</h2><div class="cols"><div><ul>'+
+   '<li style="border-color:#0E7C86"><b>Tali busur</b> adalah ruas garis yang menghubungkan dua titik pada lingkaran. Panjangnya 2r sin(θ/2) dan terpanjang saat θ = 180° (diameter).</li>'+
+   '<li style="border-color:#E8920F"><b>Juring</b> adalah daerah antara dua jari-jari dan busur. Luasnya θ/360° × πr², sebanding dengan θ.</li>'+
+   '<li style="border-color:#5B4BC4"><b>Tembereng</b> adalah daerah antara tali busur dan busur. Luasnya = luas juring − luas segitiga AOB.</li>'+
+   '<li style="border-color:#44606A">Untuk θ &lt; 180°, juring = segitiga AOB + tembereng.</li></ul></div>'+
+   '<div><h3>Data pengamatanmu</h3><div id="mt"></div>'+
+   '<p class="s"><b>Contoh:</b> pada data 1 (r = '+r1.r+' cm, θ = '+f1(r1.th)+'°), tali busur '+fmt(c1.chord)+' cm, luas juring '+fmt(c1.sector)+' cm², dan luas tembereng '+fmt(c1.seg)+' cm².</p>'+
+   (S.cmpText?'<p class="s"><b>Hasil perbandingan:</b> '+S.cmpText+'</p>':'')+'</div></div>'+
+   '<div class="btns"><button class="btn" id="mr">Ulangi eksperimen</button><button class="btn pri" id="mc">Tutup</button></div>';
+  $("#mbox").innerHTML=h;renderTable($("#mt"),false);
+  m.classList.add("show");
+  $("#mc").onclick=function(){m.classList.remove("show");};
+  $("#mr").onclick=function(){m.classList.remove("show");resetAll();};
+}
+
+/* ---------- mulai ulang ---------- */
+function resetAll(){
+  cancelAnim();clearTimeout(S.ft);
+  S=newState();
+  buildLegend();buildReads();setMsg(DEFMSG,"");
+  updateAll();buildPanel();
+}
+$("#rst").onclick=function(){
+  var b=$("#rst");
+  if(!S.rstArm){S.rstArm=true;b.textContent="Yakin? Ketuk lagi";clearTimeout(S.rstT);S.rstT=setTimeout(function(){S.rstArm=false;b.textContent="Mulai ulang";},3000);return;}
+  clearTimeout(S.rstT);b.textContent="Mulai ulang";resetAll();
+};
+
+buildLegend();buildReads();setMsg(DEFMSG,"");
+updateAll();buildPanel();
+})();
+</script>
+</body>
+</html>
